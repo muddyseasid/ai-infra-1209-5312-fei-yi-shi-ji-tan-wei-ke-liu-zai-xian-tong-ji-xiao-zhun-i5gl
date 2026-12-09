@@ -1,0 +1,149 @@
+{
+  "booths": [
+    {
+      "booth_id": "BTH-CER-01",
+      "booth_name": "龙泉青瓷拉坯工坊",
+      "close_offset_min": 0.0,
+      "closing_ts": 1796824800.0,
+      "craft_category": "ceramic",
+      "heritage_tier": "national",
+      "indoor_shelter": true,
+      "walk_minutes": 4.0,
+      "zone_code": "EAST-KILN"
+    },
+    {
+      "booth_id": "BTH-CER-02",
+      "booth_name": "建盏曜变手绘摊",
+      "close_offset_min": 15.0,
+      "closing_ts": 1796823900.0,
+      "craft_category": "ceramic",
+      "heritage_tier": "provincial",
+      "indoor_shelter": true,
+      "walk_minutes": 6.0,
+      "zone_code": "EAST-KILN"
+    },
+    {
+      "booth_id": "BTH-LAC-03",
+      "booth_name": "福州大漆脱胎器皿",
+      "close_offset_min": 30.0,
+      "closing_ts": 1796823000.0,
+      "craft_category": "lacquer",
+      "heritage_tier": "national",
+      "indoor_shelter": true,
+      "walk_minutes": 5.0,
+      "zone_code": "SOUTH-HALL"
+    },
+    {
+      "booth_id": "BTH-DYE-04",
+      "booth_name": "大理白族扎染布艺",
+      "close_offset_min": 20.0,
+      "closing_ts": 1796823600.0,
+      "craft_category": "tie_dye",
+      "heritage_tier": "provincial",
+      "indoor_shelter": false,
+      "walk_minutes": 7.0,
+      "zone_code": "WEST-LANE"
+    },
+    {
+      "booth_id": "BTH-CUT-05",
+      "booth_name": "蔚县阴刻点彩剪纸",
+      "close_offset_min": 21.0,
+      "closing_ts": 1796823540.0,
+      "craft_category": "paper_cut",
+      "heritage_tier": "national",
+      "indoor_shelter": true,
+      "walk_minutes": 3.0,
+      "zone_code": "NORTH-COURTYARD"
+    },
+    {
+      "booth_id": "BTH-BAM-06",
+      "booth_name": "道明竹编茶器快闪",
+      "close_offset_min": 0.0,
+      "closing_ts": 1796824800.0,
+      "craft_category": "bamboo_weave",
+      "heritage_tier": "municipal",
+      "indoor_shelter": false,
+      "walk_minutes": 8.0,
+      "zone_code": "WEST-LANE"
+    },
+    {
+      "booth_id": "BTH-PUP-07",
+      "booth_name": "华县皮影雕刻戏台",
+      "close_offset_min": 10.0,
+      "closing_ts": 1796824200.0,
+      "craft_category": "shadow_puppet",
+      "heritage_tier": "national",
+      "indoor_shelter": true,
+      "walk_minutes": 9.0,
+      "zone_code": "SOUTH-HALL"
+    },
+    {
+      "booth_id": "BTH-WOD-08",
+      "booth_name": "桃花坞木版年画印坊",
+      "close_offset_min": 25.0,
+      "closing_ts": 1796823300.0,
+      "craft_category": "woodblock",
+      "heritage_tier": "provincial",
+      "indoor_shelter": true,
+      "walk_minutes": 12.0,
+      "zone_code": "NORTH-COURTYARD"
+    },
+    {
+      "booth_id": "BTH-TEA-09",
+      "booth_name": "武夷岩茶茶席体验",
+      "close_offset_min": 5.0,
+      "closing_ts": 1796824500.0,
+      "craft_category": "tea_art",
+      "heritage_tier": "provincial",
+      "indoor_shelter": true,
+      "walk_minutes": 5.0,
+      "zone_code": "EAST-KILN"
+    },
+    {
+      "booth_id": "BTH-INC-10",
+      "booth_name": "泉州香道制香工坊",
+      "close_offset_min": 40.0,
+      "closing_ts": 1796822400.0,
+      "craft_category": "incense",
+      "heritage_tier": "municipal",
+      "indoor_shelter": true,
+      "walk_minutes": 6.0,
+      "zone_code": "SOUTH-HALL"
+    },
+    {
+      "booth_id": "BTH-POR-11",
+      "booth_name": "德化白瓷塑烧摊",
+      "close_offset_min": 12.0,
+      "closing_ts": 1796824080.0,
+      "craft_category": "ceramic",
+      "heritage_tier": "national",
+      "indoor_shelter": true,
+      "walk_minutes": 4.0,
+      "zone_code": "EAST-KILN"
+    },
+    {
+      "booth_id": "BTH-SIL-12",
+      "booth_name": "苗族银饰锻制铺",
+      "close_offset_min": 35.0,
+      "closing_ts": 1796822700.0,
+      "craft_category": "silverwork",
+      "heritage_tier": "national",
+      "indoor_shelter": false,
+      "walk_minutes": 10.0,
+      "zone_code": "WEST-LANE"
+    }
+  ],
+  "chunk_size": 100,
+  "fair_close_iso": "2026-12-09T22:00:00+08:00",
+  "fair_close_ts": 1796824800.0,
+  "fair_open_iso": "2026-12-09T19:00:00+08:00",
+  "fair_open_ts": 1796814000.0,
+  "n_records": 10000,
+  "schedule_version": "flow-schedule-2026.12-v1",
+  "seed": 20261209,
+  "withdrawal": {
+    "booth_id": "BTH-CUT-05",
+    "event_type": "WITHDRAW",
+    "seq": 6201
+  }
+}

@@ -11,6 +11,7 @@
 5. `stroll_repeat_guard`：依赖 `core.fair_state_store`、`booth_attr_bundler.contracts`。维护游客曝光记忆，计算 IPS 位置纠偏与疲劳衰减因子，并安全处理空曝光/零转化分桶。
 6. `craft_spacing_opt`：依赖 `booth_attr_bundler.contracts`、`visit_score_calib`、`fair_quota_registry`、`closing_window_boost`、`stroll_repeat_guard`。执行滑动窗品类打散与配额约束重排。
 7. `market_rank_journal`：依赖 `core.fair_state_store` 及上述各模块公开服务门面，持久化重排不变量、安全离线指标（空正样本返回显式码）与单批/填充批一致性对账。
+8. `flow_replay`（夜场客流回放）：依赖 `core.fair_state_store` 的摘要约定、`visit_score_calib` 的稳定 Softmax 与 `closing_window_boost` 的 Sigmoid 倒计时曲线（仅经包门面/既有内部纯函数复用，无反向依赖）。提供 JSONL 流式回放、SQLite WAL 检查点续跑、手持块幂等台账、不可变导览快照、晚到撤展状态迁移与自适应留档策略日志。
 
 ## 2. 核心数学公式与数值不变量
 
@@ -29,3 +30,16 @@
 | `BOOTH_CLOSED_OR_SOLDOUT` | 摊位已收摊或手工材料已售罄 |
 | `EMPTY_RELEVANT_SET` | 评测集无关联正样本或曝光日志无正向点击 |
 | `QUOTA_CAP_DEFERRED` | 该手作门类已达本轮 Hamilton 配额上限或滑动窗间隔受限 |
+| `BOOTH_WITHDRAWN_EARLY` | 晚到的撤展记录将摊位置为 `WITHDRAWN`，后续倒计时/导览排除该摊 |
+| `CHUNK_CONTENT_MISMATCH` | 同一 `(source_id, chunk_id)` 重发但内容摘要不一致，拒绝合并 |
+| `FLOW_SNAPSHOT_IMMUTABLE` | 尝试 UPDATE/DELETE 已发布导览快照，SQL 触发器中止 |
+| `REPLAY_INTERRUPTED` | 故障注入在检查点提交前中断窗口，续跑只重做未检查点尾部 |
+
+## 4. 客流回放可靠性契约（`flow_replay`）
+
+- **流式与内存上限**：JSONL 逐行解析、按 `chunk_size`（默认 100）分组，状态仅保留摊位级累加器、10 桶 ECE 充分统计量与有界快照载荷；万条回放 tracemalloc 新增峰值须 `≤ 64 MiB`（`bench` 命令与 `test_memory_peak_for_10k_replay_is_under_64_mib` 守门）。
+- **续跑等价**：检查点序列化完整 Fold 状态（含校准桶和、摊位状态/客流、事件水位）。崩溃后以新服务从最后检查点续跑，最终**临闭倒计时向量**（逐摊 `closing_in_min/status/urgency`）与**客流校准分**（`calibration_score = 1 - ECE`，固定温度与等宽桶在线累加）必须与一次不间断整批运行规范摘要完全一致（`max_abs_delta = 0`）；快照指纹 `(version, published_seq, reason, snapshot_digest)` 逐版相同。
+- **块幂等**：块键 `chunk_key = source_id::chunk_id`，`flow_chunks` 台账存内容 SHA-256 与 `resend_count`；相同块重发返回 `duplicate=true` 原回执，仅递增重发遥测；`flow_journal` 上对 `event_type='CHUNK_RECORDED'` 与 `(run_id, chunk_key)` 建部分唯一索引，**同一片记录市集日志只记一次**。内容摘要不同抛 `CHUNK_CONTENT_MISMATCH`（HTTP 409 / CLI 退出码 2）。
+- **晚到撤展与快照不可变**：记录按到达序号 `seq` 顺序 Fold（事件时间 `ts` 只驱动倒计时时钟，naive ISO 一律按 UTC+8 解释）；`WITHDRAW` 在其到达位置立即把摊位置 `WITHDRAWN` 并发布 `WITHDRAWAL` 快照，此后倒计时为 `None`、导览顺序排除该摊。已发布快照只追加（`flow_snapshots` 上 BEFORE UPDATE/DELETE 触发器抛 `FLOW_SNAPSHOT_IMMUTABLE`），旧快照内容与摘要永不改变。
+- **留档取舍并记日志**：`CheckpointPlanner` 在与块对齐的候选间隔上最小化 `overhead(I) = ceil(N/I)·cost_ema` 与 `rework(I) = w·(I/2)·proc_ema` 之和，受 `[min_interval, max_rework]` 约束，平局取更大间隔以保护导览吞吐；每次决策的候选评分、EMA、理由写入 `CHECKPOINT_POLICY` 日志。固定策略用于确定性故障演练；自适应策略的间隔/EMA 随最近一条策略日志在续跑时恢复。
+- **故障演练入口**：`fault-replay` 执行「整批参考 → 指定序号崩溃 → 同 workdir 新服务续跑」双阶段（fixed + adaptive）全量断言；`fuzz` 随机化记录数/块大小/间隔/策略/故障点/撤展点重复等价与幂等断言。

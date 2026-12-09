@@ -26,6 +26,8 @@ class TestCraftFairRankEndToEnd(unittest.TestCase):
     def tearDown(self) -> None:
         self.server.shutdown()
         self.server.service.close()
+        if getattr(self.server, "flow_service", None) is not None:
+            self.server.flow_service.close()
         self.server.server_close()
         self.thread.join(timeout=3.0)
         self.tmpdir.cleanup()

@@ -30,6 +30,38 @@ PYTHONPATH=src python3 -m craft_fair_rank.server --host 0.0.0.0 --port 18412
 PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py" -v
 ```
 
+## 夜场客流回放（断点续跑 / 幂等块 / 撤展快照）
+
+`flow_replay` 子包面向「导览接口回放万条客流」场景：JSONL 流式回放、SQLite WAL 检查点续跑、手持块重发幂等、晚到撤展改变后续导览而旧快照冻结、自适应留档取舍写入市集日志。仓库自带确定性万条夹具 `sample_data/flow_records_10k.jsonl`（100 个块，第 6201 条为 `BTH-CUT-05` 撤展）与同名 `.schedule.json` 排班侧车。
+
+```bash
+# 生成/重建确定性万条客流夹具
+PYTHONPATH=src python3 -m craft_fair_rank.cli flow-gen
+
+# 回放仓库自带万条夹具（默认 adaptive 留档策略，输出完整 JSON 报告）
+PYTHONPATH=src python3 -m craft_fair_rank.cli replay \
+  --source sample_data/flow_records_10k.jsonl --workdir /tmp/flow-replay
+
+# 等价别名 run；固定间隔便于确定性演练；--fault-after-seq 模拟中途崩溃
+PYTHONPATH=src python3 -m craft_fair_rank.cli run --source sample_data/flow_records_10k.jsonl \
+  --workdir /tmp/flow-replay2 --policy fixed --checkpoint-every 500 --fault-after-seq 4523
+
+# 万条回放内存基准（tracemalloc 新增峰值须 <= 64 MiB）
+PYTHONPATH=src python3 -m craft_fair_rank.cli bench
+
+# 崩溃-续跑等价 + 块重发只记一次 + 晚到撤展/旧快照冻结 + 留档日志 全量核验
+PYTHONPATH=src python3 -m craft_fair_rank.cli fault-replay
+
+# 随机化故障/重发/撤展对抗试验
+PYTHONPATH=src python3 -m craft_fair_rank.cli fuzz --trials 24
+
+# 手持机单片录入与重发（records-file 为 {"records": [...]} 或裸数组）
+PYTHONPATH=src python3 -m craft_fair_rank.cli flow-ingest --workdir /tmp/flow-ingest \
+  --chunk-id CHK-0007 --records-file chunk7.json
+```
+
+`fault-replay` 输出 `"ok": true` 且逐项给出 `countdown_resume_equivalent`、`calibration_resume_equivalent`、`state_digest_resume_equivalent`、`snapshots_resume_equivalent`、`chunk_resend_logged_once`、`late_withdrawal_changes_guide_and_freezes_old`、`checkpoint_tradeoff_logged` 等检查；任一失败退出码为 1。
+
 ## HTTP 路由清单
 
 - `GET /healthz`: 服务存活与 WAL 状态检查
@@ -40,3 +72,9 @@ PYTHONPATH=src python3 -m unittest discover -s tests -p "test_*.py" -v
 - `POST /api/calib/score`: 执行温度缩放校准、OOD 能量拒识与批不变性评分
 - `POST /api/rank`: 执行完整非遗摊位精排、临闭提权、疲劳抑制与滑动窗打散重排
 - `GET /api/journal/entries`: 查询精排审计日志与守恒核验记录
+- `POST /api/flow/replay`: 流式回放客流（body 传 `source_path` 或内联 `records`，可带 `fault_after_seq`）
+- `POST /api/flow/chunks`: 手持机分块幂等录入（同 `chunk_id`+摘要重发返回 `duplicate=true`，日志仅一条）
+- `GET /api/flow/state`: 回放位置、临闭倒计时向量与客流校准分
+- `GET /api/flow/snapshots`: 已发布的不可变导览快照（含撤展后新版本）
+- `GET /api/flow/journal`: 客流市集日志（块记录、留档策略决策、快照发布、撤展事件）
+- `GET /api/flow/diagnostics`: 回放 SQLite WAL 台账/检查点/快照计数
